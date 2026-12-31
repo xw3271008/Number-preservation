@@ -10,7 +10,7 @@ const HTML_CONTENT = `<!DOCTYPE html>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <style>
         body {
-            background: linear-gradient(-45deg, #ee7752, #e73c7e, #23a6d5, #23d5ab);
+            background: linear-gradient(160deg, #dbeafe 0%, #ede9fe 45%, #fce7f3 100%);
             background-size: 400% 400%;
             animation: gradient 15s ease infinite;
             min-height: 100vh;
@@ -21,7 +21,7 @@ const HTML_CONTENT = `<!DOCTYPE html>
             100% { background-position: 0% 50%; }
         }
         .glass-panel {
-            background: rgba(255, 255, 255, 0.25);
+            background: rgba(255, 255, 255, 0.55);
             backdrop-filter: blur(12px);
             -webkit-backdrop-filter: blur(12px);
             border: 1px solid rgba(255, 255, 255, 0.4);
@@ -69,7 +69,7 @@ const HTML_CONTENT = `<!DOCTYPE html>
         }
     </style>
 </head>
-<body class="text-gray-800 font-sans p-4 md:p-8 relative">
+<body class="text-gray-800 font-sans p-3 md:p-8 relative">
 
     <div id="toast-container"></div>
 
@@ -131,7 +131,7 @@ const HTML_CONTENT = `<!DOCTYPE html>
 
         <!-- ================= eSIM 视图 ================= -->
         <div id="view-esim" class="block">
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10" id="stats-container">
+            <div class="grid grid-cols-3 gap-3 md:gap-6 mb-6" id="stats-container">
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="esim-container">
@@ -794,23 +794,23 @@ const HTML_CONTENT = `<!DOCTYPE html>
             });
 
             statsContainer.innerHTML = \`
-                <div class="glass-card rounded-2xl p-5 flex items-center justify-between border-l-4 border-l-green-500">
+                <div class="glass-card rounded-2xl p-3 md:p-5 flex items-center justify-between border-l-4 border-l-green-500">
                     <div>
-                        <p class="text-gray-500 text-sm font-bold uppercase">安全卡片</p>
+                        <p class="text-gray-500 text-xs md:text-sm font-bold">安全卡片</p>
                         <p class="text-3xl font-black text-gray-800 mt-1">\${safeCount}</p>
                     </div>
                     <i class="fa-solid fa-shield-check text-4xl text-green-200"></i>
                 </div>
-                <div class="glass-card rounded-2xl p-5 flex items-center justify-between border-l-4 border-l-yellow-400">
+                <div class="glass-card rounded-2xl p-3 md:p-5 flex items-center justify-between border-l-4 border-l-yellow-400">
                     <div>
-                        <p class="text-gray-500 text-sm font-bold uppercase">建议关注</p>
+                        <p class="text-gray-500 text-xs md:text-sm font-bold">建议关注</p>
                         <p class="text-3xl font-black text-gray-800 mt-1">\${warningCount}</p>
                     </div>
                     <i class="fa-solid fa-clock text-4xl text-yellow-200"></i>
                 </div>
-                <div class="glass-card rounded-2xl p-5 flex items-center justify-between border-l-4 border-l-red-500">
+                <div class="glass-card rounded-2xl p-3 md:p-5 flex items-center justify-between border-l-4 border-l-red-500">
                     <div>
-                        <p class="text-gray-500 text-sm font-bold uppercase">告警/过期</p>
+                        <p class="text-gray-500 text-xs md:text-sm font-bold">告警/过期</p>
                         <p class="text-3xl font-black text-gray-800 mt-1">\${dangerCount}</p>
                     </div>
                     <i class="fa-solid fa-siren-on text-4xl text-red-200"></i>
