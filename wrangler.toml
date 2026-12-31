@@ -18,4 +18,4 @@ crons = ["0 2 * * *"]
 # 自动绑定 KV 数据库
 [[kv_namespaces]]
 binding = "ESIM_DB"
-id = "YOUR_KV_NAMESPACE_ID"
+id = "603582974e5a4cbbbd72a4cabdf393c4"
