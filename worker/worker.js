@@ -193,8 +193,8 @@ const HTML_CONTENT = `<!DOCTYPE html>
                     <input type="text" id="simName" required placeholder="例如：KnowRoaming" class="w-full px-4 py-2 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white/80">
                 </div>
                 <div class="mb-4">
-                    <label class="block text-gray-700 text-sm font-bold mb-2">手机号码带区号 (选填)</label>
-                    <input type="text" id="simNumber" placeholder="例如：+1 234 567 8900" class="w-full px-4 py-2 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white/80">
+                    <label class="block text-gray-700 text-sm font-bold mb-2">手机号码 (选区号，选填)</label>
+                    <div class="flex gap-2"><select id="simCountryCode" class="px-3 py-2 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white/80 font-bold"><option value="+1">🇺🇸 +1 美国</option><option value="+852">🇭🇰 +852 香港</option><option value="+44">🇬🇧 +44 英国</option><option value="+372">🇪🇪 +372 爱沙尼亚</option><option value="+385">🇭🇷 +385 克罗地亚</option><option value="+420">🇨🇿 +420 捷克</option><option value="+86">🇨🇳 +86 大陆</option><option value="+81">🇯🇵 +81 日本</option><option value="+65">🇸🇬 +65 新加坡</option><option value="+61">🇦🇺 +61 澳洲</option></select><input type="tel" id="simNumber" placeholder="只填号码，不用带区号" class="flex-1 px-4 py-2 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white/80"></div>
                 </div>
                 <div class="mb-4">
                     <label class="block text-gray-700 text-sm font-bold mb-2">保号周期 (单位：天，必填)</label>
@@ -824,7 +824,7 @@ const HTML_CONTENT = `<!DOCTYPE html>
 
             const payload = {
                 name: document.getElementById('simName').value,
-                number: document.getElementById('simNumber').value,
+                number: document.getElementById('simNumber').value.trim() ? document.getElementById('simCountryCode').value + document.getElementById('simNumber').value.replace(/[^0-9]/g,'').replace(/^1(?=\d{10}$)/,'') : '',
                 cycle: parseInt(document.getElementById('simCycle').value) || 0,
                 platforms: document.getElementById('simPlatforms').value, 
                 remark: document.getElementById('simRemark').value,
@@ -1365,7 +1365,7 @@ const HTML_CONTENT = `<!DOCTYPE html>
             document.getElementById('modalTitle').innerHTML = '<i class="fa-solid fa-pen-to-square text-green-600"></i> 编辑 eSIM';
             
             document.getElementById('simName').value = sim.name || '';
-            document.getElementById('simNumber').value = sim.number || '';
+            const _m=(sim.number||'').match(/^\+(852|372|385|420|44|86|81|65|61|1)\s*(.*)$/); if(_m){document.getElementById('simCountryCode').value='+'+_m[1];document.getElementById('simNumber').value=_m[2];}else{document.getElementById('simNumber').value=sim.number||'';}
             document.getElementById('simCycle').value = sim.cycle || '';
             document.getElementById('simPlatforms').value = sim.platforms || ''; 
             document.getElementById('simRemark').value = sim.remark || '';
