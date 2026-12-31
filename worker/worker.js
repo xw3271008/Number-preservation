@@ -824,7 +824,7 @@ const HTML_CONTENT = `<!DOCTYPE html>
 
             const payload = {
                 name: document.getElementById('simName').value,
-                number: document.getElementById('simNumber').value.trim() ? document.getElementById('simCountryCode').value + document.getElementById('simNumber').value.replace(/[^0-9]/g,'').replace(/^1(?=\d{10}$)/,'') : '',
+                number: document.getElementById('simNumber').value.trim() ? document.getElementById('simCountryCode').value + document.getElementById('simNumber').value.replace(/[^0-9]/g,'').replace(/^1(?=[0-9]{10}$)/,'') : '',
                 cycle: parseInt(document.getElementById('simCycle').value) || 0,
                 platforms: document.getElementById('simPlatforms').value, 
                 remark: document.getElementById('simRemark').value,
