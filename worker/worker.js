@@ -101,6 +101,9 @@ const HTML_CONTENT = `<!DOCTYPE html>
                 <button onclick="switchTab('account')" id="tab-account" class="text-xl md:text-2xl font-extrabold text-gray-500 border-b-4 border-transparent hover:text-blue-500 pb-2 transition-colors flex items-center gap-2 whitespace-nowrap opacity-70">
                     <i class="fa-solid fa-vault"></i> 账号库 <i class="fa-solid fa-lock text-sm opacity-50" id="tab-lock-icon"></i>
                 </button>
+                <button onclick="switchTab('memo')" id="tab-memo" class="text-xl md:text-2xl font-extrabold text-gray-500 border-b-4 border-transparent hover:text-amber-500 pb-2 transition-colors flex items-center gap-2 whitespace-nowrap opacity-70">
+                    <i class="fa-solid fa-note-sticky"></i> 备忘录
+                </button>
             </div>
             
             <div class="flex gap-3 items-center flex-wrap justify-center">
@@ -116,6 +119,9 @@ const HTML_CONTENT = `<!DOCTYPE html>
                 <!-- 账号库 面板按钮 (默认隐藏) -->
                 <button id="btn-add-account" onclick="openAccountModal()" class="hidden bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-full font-bold shadow-lg transition-colors flex items-center gap-2">
                     <i class="fa-solid fa-plus"></i> 添加账号
+                </button>
+                <button id="btn-add-memo" onclick="openMemoForm()" class="hidden bg-amber-500 hover:bg-amber-600 text-white px-5 py-2.5 rounded-full font-bold shadow-lg transition-colors flex items-center gap-2">
+                    <i class="fa-solid fa-plus"></i> 写备忘
                 </button>
                 <button id="btn-lock-vault" onclick="lockVault()" class="hidden bg-gray-600 hover:bg-gray-700 text-white px-4 py-2.5 rounded-full font-bold shadow-lg transition-colors flex items-center gap-2" title="立即锁定保险库">
                     <i class="fa-solid fa-lock"></i>
@@ -136,6 +142,36 @@ const HTML_CONTENT = `<!DOCTYPE html>
                 <div class="col-span-full text-center py-10 text-gray-700 font-medium text-lg" id="loading-text">
                     <i class="fa-solid fa-spinner fa-spin mr-2"></i> 正在读取数据...
                 </div>
+            </div>
+        </div>
+
+
+        <!-- ================= 备忘录 视图 ================= -->
+        <div id="view-memo" class="hidden">
+            <div id="memo-locked" class="max-w-md mx-auto glass-card rounded-3xl p-8 text-center mt-10 shadow-xl border-t-4 border-t-amber-400">
+                <i class="fa-solid fa-lock text-5xl text-amber-500 mb-4"></i>
+                <h3 class="text-2xl font-extrabold mb-2">加密备忘录</h3>
+                <p class="text-gray-600 mb-5">输入备忘录密码才能打开，内容加密存储。第一次用就设一个密码，忘了找不回来。</p>
+                <input type="password" id="memoPassword" placeholder="输入或设置备忘录密码" class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-amber-400 bg-white/80 text-center mb-4">
+                <button onclick="unlockMemo()" class="w-full bg-amber-500 hover:bg-amber-600 text-white py-3 rounded-full font-bold shadow-lg">解锁备忘录</button>
+            </div>
+            <div id="memo-unlocked" class="hidden">
+            <div class="flex flex-col md:flex-row gap-3 mb-5">
+                <input id="memo-search" oninput="renderMemos()" placeholder="搜索备忘录..." class="flex-1 px-4 py-3 rounded-full border border-white/60 bg-white/70 shadow-inner focus:outline-none focus:ring-2 focus:ring-amber-400">
+            </div>
+            <div id="memo-form" class="hidden glass-card rounded-3xl p-5 mb-6 shadow-xl border-t-4 border-t-amber-400">
+                <input id="memo-title" placeholder="标题，比如：重要信息" class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-white/80 mb-3 font-bold focus:outline-none focus:ring-2 focus:ring-amber-400">
+                <textarea id="memo-content" rows="6" placeholder="写下要记的事..." class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-white/80 mb-3 focus:outline-none focus:ring-2 focus:ring-amber-400"></textarea>
+                <div class="flex items-center justify-between flex-wrap gap-3">
+                    <label class="flex items-center gap-2 font-semibold text-gray-700"><input type="checkbox" id="memo-pinned" class="w-5 h-5 accent-amber-500"> 置顶</label>
+                    <div class="flex gap-2">
+                        <button onclick="closeMemoForm()" class="px-5 py-2.5 rounded-full bg-gray-100 hover:bg-gray-200 font-bold">取消</button>
+                        <button onclick="saveMemo()" class="px-5 py-2.5 rounded-full bg-amber-500 hover:bg-amber-600 text-white font-bold shadow">保存备忘</button>
+                    </div>
+                </div>
+            </div>
+            <div id="memo-container" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
+            <p class="text-center text-sm text-gray-500 mt-6">备忘录已加密，存在你自己的 Cloudflare 里。<button onclick="lockMemo()" class="text-amber-600 font-bold ml-1">立即锁定</button></p>
             </div>
         </div>
 
@@ -306,6 +342,9 @@ const HTML_CONTENT = `<!DOCTYPE html>
         
         let esimData = []; 
         let accountData = [];
+        let memoData = [];
+        let editingMemoId = null;
+        let memoKey = null;
         let countdownInterval;
         let editingId = null; 
         let editingAccountId = null;
@@ -412,44 +451,118 @@ const HTML_CONTENT = `<!DOCTYPE html>
         // 标签页切换逻辑
         function switchTab(tab) {
             currentTab = tab;
-            const tabEsim = document.getElementById('tab-esim');
-            const tabAccount = document.getElementById('tab-account');
-            const viewEsim = document.getElementById('view-esim');
-            const viewAccount = document.getElementById('view-account');
-            const btnAddEsim = document.getElementById('btn-add-esim');
-            const btnAddAccount = document.getElementById('btn-add-account');
-            const btnLockVault = document.getElementById('btn-lock-vault');
-
-            if(tab === 'esim') {
-                tabEsim.className = "text-xl md:text-2xl font-extrabold text-blue-700 border-b-4 border-blue-600 pb-2 transition-colors flex items-center gap-2 whitespace-nowrap";
-                tabAccount.className = "text-xl md:text-2xl font-extrabold text-gray-500 border-b-4 border-transparent hover:text-blue-500 pb-2 transition-colors flex items-center gap-2 whitespace-nowrap opacity-70";
-                viewEsim.classList.remove('hidden');
-                viewEsim.classList.add('block');
-                viewAccount.classList.remove('block');
-                viewAccount.classList.add('hidden');
-                
-                btnAddEsim.classList.remove('hidden');
-                btnAddAccount.classList.add('hidden');
-                btnLockVault.classList.add('hidden');
-            } else {
-                tabAccount.className = "text-xl md:text-2xl font-extrabold text-indigo-700 border-b-4 border-indigo-600 pb-2 transition-colors flex items-center gap-2 whitespace-nowrap";
-                tabEsim.className = "text-xl md:text-2xl font-extrabold text-gray-500 border-b-4 border-transparent hover:text-indigo-500 pb-2 transition-colors flex items-center gap-2 whitespace-nowrap opacity-70";
-                viewAccount.classList.remove('hidden');
-                viewAccount.classList.add('block');
-                viewEsim.classList.remove('block');
-                viewEsim.classList.add('hidden');
-                
-                btnAddEsim.classList.add('hidden');
-                
-                // 判断保险库是否已解锁
-                if (vaultMasterKey) {
-                    btnAddAccount.classList.remove('hidden');
-                    btnLockVault.classList.remove('hidden');
-                } else {
-                    btnAddAccount.classList.add('hidden');
-                    btnLockVault.classList.add('hidden');
-                }
+            const tabs = { esim: 'tab-esim', account: 'tab-account', memo: 'tab-memo' };
+            const views = { esim: 'view-esim', account: 'view-account', memo: 'view-memo' };
+            const colors = { esim: 'text-blue-700 border-blue-600', account: 'text-indigo-700 border-indigo-600', memo: 'text-amber-600 border-amber-500' };
+            for (const k in tabs) {
+                const el = document.getElementById(tabs[k]);
+                el.className = "text-xl md:text-2xl font-extrabold border-b-4 pb-2 transition-colors flex items-center gap-2 whitespace-nowrap " + (k === tab ? colors[k] : "text-gray-500 border-transparent opacity-70");
+                const v = document.getElementById(views[k]);
+                if (k === tab) { v.classList.remove('hidden'); v.classList.add('block'); }
+                else { v.classList.remove('block'); v.classList.add('hidden'); }
             }
+            document.getElementById('btn-add-esim').classList.toggle('hidden', tab !== 'esim');
+            document.getElementById('btn-add-memo').classList.toggle('hidden', tab !== 'memo' || !memoKey);
+            const showVaultBtns = tab === 'account' && !!vaultMasterKey;
+            document.getElementById('btn-add-account').classList.toggle('hidden', !showVaultBtns);
+            document.getElementById('btn-lock-vault').classList.toggle('hidden', !showVaultBtns);
+            if (tab === 'memo' && memoKey) fetchMemoData();
+        }
+
+        // ================= 备忘录功能 =================
+        async function unlockMemo() {
+            const pwd = document.getElementById('memoPassword').value;
+            if (!pwd) { showToast('先输密码'); return; }
+            try {
+                const key = await deriveCryptoKey('memo:' + pwd);
+                const r = await fetch('/api/memos', { headers: getAuthHeaders() });
+                if (r.status === 401) { logout(); return; }
+                const data = await r.json();
+                if (data.check) {
+                    const ok = await decryptString(data.check, key).catch(() => '');
+                    if (ok !== 'MEMO_OK') { showToast('密码不对'); return; }
+                } else {
+                    const check = await encryptString('MEMO_OK', key);
+                    await fetch('/api/memos/check', { method: 'POST', headers: getAuthHeaders(), body: JSON.stringify({ check: check }) });
+                    showToast('备忘录密码已设置，记牢哦');
+                }
+                memoKey = key;
+                document.getElementById('memoPassword').value = '';
+                document.getElementById('memo-locked').classList.add('hidden');
+                document.getElementById('memo-unlocked').classList.remove('hidden');
+                document.getElementById('btn-add-memo').classList.remove('hidden');
+                await fetchMemoData();
+            } catch (e) { showToast('解锁失败，再试一次'); }
+        }
+        function lockMemo() {
+            memoKey = null; memoData = [];
+            document.getElementById('memo-locked').classList.remove('hidden');
+            document.getElementById('memo-unlocked').classList.add('hidden');
+            document.getElementById('btn-add-memo').classList.add('hidden');
+        }
+        async function fetchMemoData() {
+            const c = document.getElementById('memo-container');
+            c.innerHTML = '<div class="col-span-full text-center py-10 text-gray-600">正在加载备忘录...</div>';
+            try {
+                const r = await fetch('/api/memos', { headers: getAuthHeaders() });
+                if (r.status === 401) { logout(); return; }
+                const data = await r.json();
+                memoData = [];
+                for (const m of (data.memos || [])) {
+                    try { const plain = JSON.parse(await decryptString(m.data, memoKey)); memoData.push({ id: m.id, title: plain.title, content: plain.content, pinned: m.pinned, updatedAt: m.updatedAt }); } catch (e) {}
+                }
+                renderMemos();
+            } catch (e) { c.innerHTML = '<div class="col-span-full text-center py-10 text-red-500">备忘录加载失败，刷新试试</div>'; }
+        }
+        function renderMemos() {
+            const c = document.getElementById('memo-container');
+            const q = (document.getElementById('memo-search').value || '').toLowerCase();
+            let list = memoData.filter(m => !q || (m.title + ' ' + m.content).toLowerCase().indexOf(q) !== -1);
+            list.sort((a, b) => (b.pinned - a.pinned) || (b.updatedAt - a.updatedAt));
+            if (!list.length) { c.innerHTML = '<div class="col-span-full text-center py-14 text-gray-500"><i class="fa-solid fa-note-sticky text-4xl mb-3 text-amber-300"></i><p>还没有备忘，点右上角写备忘记重要信息</p></div>'; return; }
+            c.innerHTML = list.map(m => {
+                const d = new Date(m.updatedAt);
+                const ds = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+                return '<div class="glass-card rounded-3xl p-5 shadow-lg ' + (m.pinned ? 'border-t-4 border-t-amber-400' : '') + '">'
+                    + '<div class="flex items-start justify-between gap-3 mb-2"><h3 class="text-lg font-extrabold text-gray-900 break-words">' + (m.pinned ? '<i class="fa-solid fa-thumbtack text-amber-500 mr-1"></i>' : '') + escapeHtml(m.title || '无标题') + '</h3>'
+                    + '<div class="flex gap-1 shrink-0"><button onclick="editMemo(' + "'" + m.id + "'" + ')" class="w-9 h-9 rounded-full bg-white/70 hover:bg-amber-100 text-amber-600" title="编辑"><i class="fa-solid fa-pen"></i></button>'
+                    + '<button onclick="deleteMemo(' + "'" + m.id + "'" + ')" class="w-9 h-9 rounded-full bg-white/70 hover:bg-red-100 text-red-500" title="删除"><i class="fa-solid fa-trash"></i></button></div></div>'
+                    + '<p class="text-gray-700 whitespace-pre-wrap break-words leading-relaxed">' + escapeHtml(m.content || '') + '</p>'
+                    + '<p class="text-xs text-gray-400 mt-3">更新于 ' + ds + '</p></div>';
+            }).join('');
+        }
+        function openMemoForm() {
+            editingMemoId = null;
+            document.getElementById('memo-title').value = '';
+            document.getElementById('memo-content').value = '';
+            document.getElementById('memo-pinned').checked = false;
+            document.getElementById('memo-form').classList.remove('hidden');
+            document.getElementById('memo-title').focus();
+        }
+        function closeMemoForm() { document.getElementById('memo-form').classList.add('hidden'); editingMemoId = null; }
+        function editMemo(id) {
+            const m = memoData.find(x => x.id === id); if (!m) return;
+            editingMemoId = id;
+            document.getElementById('memo-title').value = m.title || '';
+            document.getElementById('memo-content').value = m.content || '';
+            document.getElementById('memo-pinned').checked = !!m.pinned;
+            document.getElementById('memo-form').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        async function saveMemo() {
+            const title = document.getElementById('memo-title').value.trim();
+            const content = document.getElementById('memo-content').value.trim();
+            if (!title && !content) { showToast('先写点内容'); return; }
+            const body = { data: await encryptString(JSON.stringify({ title: title, content: content }), memoKey), pinned: document.getElementById('memo-pinned').checked };
+            if (editingMemoId) body.id = editingMemoId;
+            const r = await fetch('/api/memos', { method: editingMemoId ? 'PUT' : 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, getAuthHeaders()), body: JSON.stringify(body) });
+            if (!r.ok) { showToast('保存失败，再试一次'); return; }
+            closeMemoForm(); showToast('备忘已保存'); fetchMemoData();
+        }
+        async function deleteMemo(id) {
+            if (!confirm('删除这条备忘？')) return;
+            await fetch('/api/memos', { method: 'DELETE', headers: Object.assign({ 'Content-Type': 'application/json' }, getAuthHeaders()), body: JSON.stringify({ id: id }) });
+            showToast('已删除'); fetchMemoData();
         }
 
         // ================= 全球极其全面的 SVG 国旗字典配置 =================
@@ -1561,6 +1674,56 @@ export default {
           const { id } = await request.json();
           esims = esims.filter(sim => sim.id !== id);
           await env.ESIM_DB.put("esim_list", JSON.stringify(esims)); 
+          return new Response(JSON.stringify({ success: true }), { headers: corsHeaders });
+        } catch (err) { return new Response(JSON.stringify({ success: false }), { status: 400, headers: corsHeaders }); }
+      }
+    }
+
+    if (path === "/api/memos/check" && request.method === "POST") {
+      const reqToken = request.headers.get("Authorization");
+      if (!reqToken) return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: corsHeaders });
+      const isValidSession = await env.ESIM_DB.get("session_token_" + reqToken);
+      if (!isValidSession) return new Response(JSON.stringify({ error: "Invalid Token" }), { status: 401, headers: corsHeaders });
+      const existing = await env.ESIM_DB.get("memo_check");
+      if (!existing) { const b = await request.json(); await env.ESIM_DB.put("memo_check", b.check || ""); }
+      return new Response(JSON.stringify({ success: true }), { headers: corsHeaders });
+    }
+
+    // ================= 备忘录 路由 =================
+    if (path === "/api/memos") {
+      const reqToken = request.headers.get("Authorization");
+      if (!reqToken) return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: corsHeaders });
+      const isValidSession = await env.ESIM_DB.get("session_token_" + reqToken);
+      if (!isValidSession) return new Response(JSON.stringify({ error: "Invalid Token" }), { status: 401, headers: corsHeaders });
+      let memos = await env.ESIM_DB.get("memo_list", { type: "json" });
+      if (!memos) memos = [];
+      if (request.method === "GET") {
+        const check = await env.ESIM_DB.get("memo_check");
+        return new Response(JSON.stringify({ check: check || null, memos: memos }), { headers: { "Content-Type": "application/json", ...corsHeaders } });
+      }
+      if (request.method === "POST") {
+        try {
+          const b = await request.json();
+          memos.push({ id: Date.now().toString(), data: b.data || "", pinned: !!b.pinned, updatedAt: Date.now() });
+          await env.ESIM_DB.put("memo_list", JSON.stringify(memos));
+          return new Response(JSON.stringify({ success: true }), { headers: corsHeaders });
+        } catch (err) { return new Response(JSON.stringify({ success: false }), { status: 400, headers: corsHeaders }); }
+      }
+      if (request.method === "PUT") {
+        try {
+          const b = await request.json();
+          let found = false;
+          memos = memos.map(m => { if (m.id === b.id) { found = true; return { id: m.id, data: b.data || "", pinned: !!b.pinned, updatedAt: Date.now() }; } return m; });
+          if (!found) return new Response(JSON.stringify({ success: false }), { status: 404, headers: corsHeaders });
+          await env.ESIM_DB.put("memo_list", JSON.stringify(memos));
+          return new Response(JSON.stringify({ success: true }), { headers: corsHeaders });
+        } catch (err) { return new Response(JSON.stringify({ success: false }), { status: 400, headers: corsHeaders }); }
+      }
+      if (request.method === "DELETE") {
+        try {
+          const b = await request.json();
+          memos = memos.filter(m => m.id !== b.id);
+          await env.ESIM_DB.put("memo_list", JSON.stringify(memos));
           return new Response(JSON.stringify({ success: true }), { headers: corsHeaders });
         } catch (err) { return new Response(JSON.stringify({ success: false }), { status: 400, headers: corsHeaders }); }
       }
