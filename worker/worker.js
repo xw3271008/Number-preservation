@@ -1365,7 +1365,7 @@ const HTML_CONTENT = `<!DOCTYPE html>
             document.getElementById('modalTitle').innerHTML = '<i class="fa-solid fa-pen-to-square text-green-600"></i> 编辑 eSIM';
             
             document.getElementById('simName').value = sim.name || '';
-            const _m=(sim.number||'').match(/^\+(852|853|886|372|385|420|358|353|351|380|971|966|974|965|972|234|254|86|44|81|82|65|60|66|84|63|62|91|61|64|49|33|39|34|31|41|46|47|45|48|43|32|30|90|20|27|55|52|54|56|57|51|7|1)\s*(.*)$/); if(_m){document.getElementById('simCountryCode').value='+'+_m[1];document.getElementById('simNumber').value=_m[2];}else{document.getElementById('simNumber').value=sim.number||'';}
+            const _m=(sim.number||'').match(new RegExp('^[+](852|853|886|372|385|420|358|353|351|380|971|966|974|965|972|234|254|86|44|81|82|65|60|66|84|63|62|91|61|64|49|33|39|34|31|41|46|47|45|48|43|32|30|90|20|27|55|52|54|56|57|51|7|1)[ ]*(.*)$')); if(_m){document.getElementById('simCountryCode').value='+'+_m[1];document.getElementById('simNumber').value=_m[2];}else{document.getElementById('simNumber').value=sim.number||'';}
             document.getElementById('simCycle').value = sim.cycle || '';
             document.getElementById('simPlatforms').value = sim.platforms || ''; 
             document.getElementById('simRemark').value = sim.remark || '';
