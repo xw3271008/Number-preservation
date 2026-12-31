@@ -74,9 +74,7 @@ const HTML_CONTENT = `<!DOCTYPE html>
     <div id="toast-container"></div>
 
     <div id="login-container" class="max-w-md mx-auto glass-panel rounded-3xl p-8 md:p-10 mt-16 md:mt-32 text-center transition-all">
-        <div class="w-20 h-20 bg-white/50 rounded-full flex items-center justify-center mx-auto mb-6 shadow-sm">
-            <i class="fa-solid fa-shield-halved text-4xl text-blue-600"></i>
-        </div>
+        <img src="https://raw.githubusercontent.com/xw3271008/Number-preservation/main/assets/muse-mascot.png" alt="Muse" class="w-28 h-28 object-contain mx-auto mb-4 drop-shadow-lg">
         <h2 class="text-3xl font-extrabold text-gray-900 mb-2">安全验证</h2>
         <p class="text-gray-600 mb-8 text-sm font-medium">为保护您的卡片与加密账号资产，请获取验证码登录。</p>
         
@@ -98,7 +96,7 @@ const HTML_CONTENT = `<!DOCTYPE html>
         <div class="flex flex-col md:flex-row justify-between items-center mb-6 border-b border-white/50 pb-4 gap-4">
             <div class="flex gap-4 md:gap-8 items-center justify-center w-full md:w-auto overflow-x-auto">
                 <button onclick="switchTab('esim')" id="tab-esim" class="text-xl md:text-2xl font-extrabold text-blue-700 border-b-4 border-blue-600 pb-2 transition-colors flex items-center gap-2 whitespace-nowrap">
-                    <i class="fa-solid fa-sim-card"></i> eSIM 资产
+                    <img src="https://raw.githubusercontent.com/xw3271008/Number-preservation/main/assets/muse-mascot.png" alt="Muse" class="w-9 h-9 object-contain"> eSIM 资产
                 </button>
                 <button onclick="switchTab('account')" id="tab-account" class="text-xl md:text-2xl font-extrabold text-gray-500 border-b-4 border-transparent hover:text-blue-500 pb-2 transition-colors flex items-center gap-2 whitespace-nowrap opacity-70">
                     <i class="fa-solid fa-vault"></i> 账号库 <i class="fa-solid fa-lock text-sm opacity-50" id="tab-lock-icon"></i>
