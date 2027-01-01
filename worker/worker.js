@@ -120,6 +120,9 @@ const HTML_CONTENT = `<!DOCTYPE html>
                 <button id="btn-add-account" onclick="openAccountModal()" class="hidden bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-full font-bold shadow-lg transition-colors flex items-center gap-2">
                     <i class="fa-solid fa-plus"></i> 添加账号
                 </button>
+                <button id="btn-test-remind" onclick="testRemind()" class="bg-emerald-500 hover:bg-emerald-600 text-white px-5 py-2.5 rounded-full font-bold shadow-lg transition-colors flex items-center gap-2">
+                    <i class="fa-brands fa-telegram"></i> 测试提醒
+                </button>
                 <button id="btn-add-memo" onclick="openMemoForm()" class="hidden bg-amber-500 hover:bg-amber-600 text-white px-5 py-2.5 rounded-full font-bold shadow-lg transition-colors flex items-center gap-2">
                     <i class="fa-solid fa-plus"></i> 写备忘
                 </button>
@@ -462,6 +465,7 @@ const HTML_CONTENT = `<!DOCTYPE html>
                 else { v.classList.remove('block'); v.classList.add('hidden'); }
             }
             document.getElementById('btn-add-esim').classList.toggle('hidden', tab !== 'esim');
+            document.getElementById('btn-test-remind').classList.toggle('hidden', tab !== 'esim');
             document.getElementById('btn-add-memo').classList.toggle('hidden', tab !== 'memo' || !memoKey);
             const showVaultBtns = tab === 'account' && !!vaultMasterKey;
             document.getElementById('btn-add-account').classList.toggle('hidden', !showVaultBtns);
@@ -470,6 +474,14 @@ const HTML_CONTENT = `<!DOCTYPE html>
         }
 
         // ================= 备忘录功能 =================
+        async function testRemind() {
+            showToast('正在发送测试提醒...');
+            try {
+                const r = await fetch('/api/test-remind', { method: 'POST', headers: getAuthHeaders() });
+                const d = await r.json();
+                showToast(d.success ? '已发到你 TG，去看' : '发送失败');
+            } catch (e) { showToast('发送失败'); }
+        }
         async function unlockMemo() {
             const pwd = document.getElementById('memoPassword').value;
             if (!pwd) { showToast('先输密码'); return; }
@@ -1677,6 +1689,27 @@ export default {
           return new Response(JSON.stringify({ success: true }), { headers: corsHeaders });
         } catch (err) { return new Response(JSON.stringify({ success: false }), { status: 400, headers: corsHeaders }); }
       }
+    }
+
+    if (path === "/api/test-remind" && request.method === "POST") {
+      const reqToken = request.headers.get("Authorization");
+      if (!reqToken) return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: corsHeaders });
+      const isValidSession = await env.ESIM_DB.get("session_token_" + reqToken);
+      if (!isValidSession) return new Response(JSON.stringify({ error: "Invalid Token" }), { status: 401, headers: corsHeaders });
+      let tgToken = env.TG_BOT_TOKEN; let tgChat = env.TG_CHAT_ID;
+      if (!tgToken) tgToken = await env.ESIM_DB.get("TG_BOT_TOKEN");
+      if (!tgChat) tgChat = await env.ESIM_DB.get("TG_CHAT_ID");
+      const esims = await env.ESIM_DB.get("esim_list", { type: "json" }) || [];
+      const today = new Date(); const localToday = new Date(today.getTime() + 8 * 3600 * 1000); localToday.setUTCHours(0,0,0,0);
+      let nearest = null;
+      esims.forEach(sim => { const exp = new Date(sim.expireDate); exp.setUTCHours(0,0,0,0); const diff = Math.ceil((exp - localToday) / 86400000); if (diff >= 0 && (!nearest || diff < nearest.diff)) nearest = { sim: sim, diff: diff }; });
+      let text;
+      if (nearest) {
+        const sim = nearest.sim;
+        text = "⚠️ 【eSIM 保号提醒】(测试)\n📱 卡名: " + sim.name + "\n📞 号码: " + (sim.number || "未填写") + "\n🔄 周期: " + (sim.cycle || "未设置") + "天\n📅 到期: " + sim.expireDate + (sim.remark ? "\n📝 备注: " + sim.remark : "") + "\n⏳ 剩余: " + nearest.diff + " 天！\n👉 请尽快处理续期！";
+      } else { text = "⚠️ 【保号提醒测试】机器人通的，录入卡片后到期前会这样提醒你。"; }
+      const resp = await fetch("https://api.telegram.org/bot" + tgToken + "/sendMessage", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ chat_id: tgChat, text: text }) });
+      return new Response(JSON.stringify({ success: resp.ok }), { headers: corsHeaders });
     }
 
     if (path === "/api/memos/check" && request.method === "POST") {
